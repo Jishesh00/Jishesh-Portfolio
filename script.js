@@ -1,3 +1,18 @@
+// ── CLEAN URLS WITH LOCAL PREVIEW SUPPORT ──
+// Live site uses clean links ("./", "blog/", "../"). When opened as a local file (file://),
+// browsers show a folder listing for those, so add index.html back for local preview only.
+if (location.protocol === 'file:') {
+  document.querySelectorAll('a[href]').forEach(a => {
+    const href = a.getAttribute('href');
+    if (/^(https?:|mailto:|tel:|#)/.test(href)) return;
+    const [path, hash] = href.split('#');
+    if (path === '' ) return;
+    if (path === '.' || path.endsWith('/')) {
+      a.setAttribute('href', (path === '.' ? './' : path) + 'index.html' + (hash !== undefined ? '#' + hash : ''));
+    }
+  });
+}
+
 // ── MEGA MENU (desktop click-toggle, closes on outside click) ──
 document.querySelectorAll('.nav-item.has-mega').forEach(item => {
   const trigger = item.querySelector('.nav-mega-trigger');
@@ -43,12 +58,15 @@ const revealObs = new IntersectionObserver(entries => {
 document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
 
 // ── COUNT-UP STATS ──
+// Real values ship in the HTML (for crawlers and no-JS users). The count-up only runs on scroll.
 const statObs = new IntersectionObserver(entries => {
   entries.forEach(e => {
     if (!e.isIntersecting) return;
     const el = e.target;
     const target = parseInt(el.dataset.count, 10);
+    if (isNaN(target)) { statObs.unobserve(el); return; }
     let cur = 0;
+    el.textContent = 0;
     const step = Math.max(1, Math.round(target / 40));
     const t = setInterval(() => {
       cur += step;
@@ -69,7 +87,7 @@ if (rankNum) {
   function tick() {
     rankNum.textContent = sequence[i];
     i = (i + 1) % sequence.length;
-    if (i === 0) {
+    if (i === 0 && sparkLine) {
       sparkLine.style.animation = 'none';
       void sparkLine.offsetWidth;
       sparkLine.style.animation = 'drawLine 2.4s ease forwards';
@@ -104,7 +122,7 @@ if (kwField && !prefersReducedMotion && window.matchMedia('(min-width: 900px)').
 // ── TYPEWRITER EYEBROW CYCLER ──
 const eyebrowEl = document.getElementById('eyebrowCycle');
 if (eyebrowEl && !prefersReducedMotion) {
-  const roles = ['SEO EXPERT', 'LOCAL SEO SPECIALIST', 'DIGITAL MARKETING CONSULTANT', 'SEO CONSULTANT IN NEPAL'];
+  const roles = ['SEO EXPERT', 'SEO EXPERT IN BUTWAL', 'LOCAL SEO SPECIALIST', 'SEO CONSULTANT IN KATHMANDU', 'DIGITAL MARKETING CONSULTANT'];
   let roleIdx = 0, charIdx = roles[0].length, deleting = false;
   eyebrowEl.textContent = roles[0];
   function typeLoop() {
@@ -162,6 +180,7 @@ function submitToFormspree(form) {
 }
 
 // ── AUDIT REQUEST FORM ──
+// FormData sends every named field, including the optional "keyword" field.
 function handleAuditSubmit(e) {
   e.preventDefault();
   const form = e.target;
@@ -176,7 +195,7 @@ function handleAuditSubmit(e) {
       form.reset();
       const t = document.getElementById('toast');
       if (t) {
-        t.textContent = "✅ Got it. I'll send your free SEO audit within 24 hours.";
+        t.textContent = "Thanks for sending it over. Your free SEO audit will reach your inbox within 24 hours.";
         t.classList.add('show');
         setTimeout(() => { t.classList.remove('show'); if (success) success.classList.remove('show'); }, 4500);
       }
@@ -185,7 +204,7 @@ function handleAuditSubmit(e) {
       btn.disabled = false; btn.textContent = original;
       const t = document.getElementById('toast');
       if (t) {
-        t.textContent = "⚠️ Something went wrong. Please try again or WhatsApp me directly.";
+        t.textContent = "Something went wrong. Please try again or message me on WhatsApp.";
         t.classList.add('show');
         setTimeout(() => t.classList.remove('show'), 4500);
       }
@@ -225,14 +244,14 @@ if (contactForm) {
         success.classList.add('show');
         this.reset();
         const t = document.getElementById('toast');
-        t.textContent = "✅ Message sent. I'll reply within 24 hours.";
+        t.textContent = "Message sent. I'll reply within 24 hours.";
         t.classList.add('show');
         setTimeout(() => { t.classList.remove('show'); success.classList.remove('show'); }, 4500);
       })
       .catch(() => {
         btn.disabled = false; btn.innerHTML = originalHTML;
         const t = document.getElementById('toast');
-        t.textContent = "⚠️ Something went wrong. Please try again or WhatsApp me directly.";
+        t.textContent = "Something went wrong. Please try again or message me on WhatsApp.";
         t.classList.add('show');
         setTimeout(() => t.classList.remove('show'), 4500);
       });
